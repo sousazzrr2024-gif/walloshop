@@ -1,0 +1,133 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WalloShop</title>
+<style>
+body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#f4f4f4}
+header{position:relative;padding:20px;text-align:center;background:#111;color:#fff}
+#historyBtn{position:absolute;top:20px;right:20px;background:#222;color:#fff;border:none;padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:600}
+#historyBtn:hover{background:#333}
+.container{max-width:1200px;margin:20px auto;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px}
+.card{background:#fff;border-radius:14px;box-shadow:0 5px 15px rgba(0,0,0,.1);overflow:hidden;text-align:center}
+.card img{width:100%;height:260px;object-fit:cover}
+.card h3{font-size:15px;padding:10px}
+.card p{font-weight:bold}
+.card button{margin:10px;background:#111;color:#fff;border:none;padding:10px;border-radius:10px;cursor:pointer}
+.card button:hover{background:#333}
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.6);justify-content:center;align-items:center;z-index:10}
+.modal-content{background:#fff;padding:20px;border-radius:16px;max-width:420px;width:90%;position:relative;max-height:90vh;overflow:auto}
+.close{position:absolute;top:10px;right:15px;font-size:22px;cursor:pointer}
+.buy{background:#25d366;color:#fff;border:none;padding:12px;width:100%;border-radius:12px;font-size:16px;cursor:pointer;margin-top:10px}
+.pixBox{margin-top:12px;padding:14px;border:2px dashed #25d366;border-radius:12px;font-size:15px;background:#f9fff9}
+</style>
+</head>
+<body>
+<header>
+  <h1>WalloShop</h1>
+  <p id="welcome">Bem-vindo!</p>
+  <button id="historyBtn">🧾 Histórico</button>
+</header>
+
+<div class="container" id="lista"></div>
+
+<!-- MODAL PRODUTO -->
+<div class="modal" id="productModal">
+  <div class="modal-content">
+    <span class="close" onclick="closeProduct()">×</span>
+    <h2 id="mTitle"></h2>
+    <img id="mImg" style="width:100%;border-radius:12px;margin:10px 0">
+    <p id="mPrice" style="font-weight:bold"></p>
+    <p id="mDesc"></p>
+
+    <div class="pixBox">
+      <b>Pagamento via PIX</b><br>
+      📱 Chave PIX (Telefone): <b>55 99985044852</b><br><br>
+      Jogo original via Steam Key.<br>
+      Jogue offline após ativação.<br>
+      <b>Não fazemos reembolso.</b><br><br>
+      📩 Após pagar, envie o comprovante pelo WhatsApp:<br>
+<a href="https://wa.me/5599985044852" target="_blank" style="display:inline-block;margin-top:6px;color:#25D366;font-weight:bold;text-decoration:none">💬 Suporte no WhatsApp</a>
+    </div>
+
+    <button class="buy">Registrar compra</button>
+  </div>
+</div>
+
+<!-- MODAL HISTÓRICO -->
+<div class="modal" id="historyModal">
+  <div class="modal-content">
+    <span class="close" onclick="closeHistory()">×</span>
+    <h2>Histórico de Compras</h2>
+    <ul id="historyList"></ul>
+  </div>
+</div>
+
+<script>
+let user = localStorage.getItem('userName');
+if(!user){user = prompt('Digite seu nome:') || 'Cliente';localStorage.setItem('userName',user)}
+document.getElementById('welcome').innerText = 'Bem-vindo, ' + user + '!';
+
+const jogos = [
+['Dredge (PC) Steam Key','20$','https://i.pinimg.com/1200x/2a/cf/89/2acf89772d5b33cb7164e6eb62410430.jpg','Explore um misterioso arquipélago e descubra segredos sombrios.'],
+['Ultra Street Fighter IV Steam Key','13$','https://i.pinimg.com/1200x/b6/2f/4e/b62f4e77a635a9aafe5fd230b64e4ab2.jpg','Clássico jogo de luta competitivo com elenco icônico.'],
+['Middle-earth: Shadow of War (Definitive Edition)','15,50$','https://i.pinimg.com/736x/b8/8d/8b/b88d8ba7d866a6fd7a166e0e9c95c39c.jpg','Ação em mundo aberto no universo de O Senhor dos Anéis.'],
+['Mortal Kombat XL','15$','https://i.pinimg.com/736x/4d/c4/5f/4dc45fe511afaed35247a6c3cc7b45f5.jpg','Versão completa com personagens extras e fatalities.'],
+['Batman: Arkham Collection','25$','https://i.pinimg.com/1200x/6d/fd/76/6dfd760ba40f53479257caf6de634358.jpg','Trilogia Arkham completa.'],
+['Batman: Arkham Origins','13,50$','https://i.pinimg.com/736x/8f/fb/53/8ffb536231712099d8e8029aa78f1d59.jpg','Prequel focado nos primeiros anos do Batman.'],
+['Injustice: Gods Among Us (Ultimate Edition)','5$','https://i.pinimg.com/1200x/48/4d/d2/484dd2e5effd43eb108bc3f3c608d77c.jpg','Luta entre heróis e vilões da DC.'],
+['Lost Skies','4,50$','https://i.pinimg.com/1200x/5c/e4/c9/5ce4c940febcfb306eb22dc8e7925bf1.jpg','Aventura indie com exploração criativa.'],
+['Dungeon Tycoon','3$','https://i.pinimg.com/736x/33/d4/16/33d41698c85ce82edcfa710fcb2396bd.jpg','Gerencie sua própria masmorra em estilo tycoon.'],
+['The Quarry (PC)','30$','https://i.pinimg.com/1200x/e8/d5/e4/e8d5e4dfcb8fd7c7c9b81eab7d0f5e7f.jpg','Terror narrativo com escolhas que mudam a história.'],
+['Hitman: Absolution','10$','https://i.pinimg.com/1200x/68/1f/8b/681f8bc2c212c5c5f5e6b1d71d457011.jpg','Ação furtiva com o Agente 47.'],
+['Lords Of The Fallen (2014) GOTY','10,50$','https://i.pinimg.com/1200x/f1/55/b2/f155b2ae7284256d7b125b4de5d2febd.jpg','RPG de ação estilo soulslike.'],
+['Dead Rising 4','15$','https://i.pinimg.com/1200x/94/13/8d/94138da77b38c70025316de182f68515.jpg','Ação zumbi em mundo aberto.'],
+['Alien: Isolation','30$','https://i.pinimg.com/1200x/70/b9/5a/70b95a761491341c94997d590e691992.jpg','Terror survival intenso no universo Alien.'],
+['Little Nightmares','20$','https://i.pinimg.com/1200x/d1/56/63/d15663528af30c5bd73d9a852a352ec0.jpg','Plataforma de terror atmosférico.']
+];
+
+const lista = document.getElementById('lista');
+
+jogos.forEach(j=>{
+  const c = document.createElement('div');
+  c.className='card';
+  c.innerHTML=`<img src="${j[2]}"><h3>${j[0]}</h3><p>${j[1]}</p><button>Comprar</button>`;
+  c.querySelector('button').onclick=()=>openProduct(j);
+  lista.appendChild(c);
+});
+
+const pModal=document.getElementById('productModal');
+function openProduct(j){
+  pModal.style.display='flex';
+  mTitle.innerText=j[0];
+  mImg.src=j[2];
+  mPrice.innerText=j[1];
+  mDesc.innerText=j[3];
+  document.querySelector('.buy').onclick=()=>saveHistory(j);
+}
+function closeProduct(){pModal.style.display='none'}
+
+function saveHistory(j){
+  const h = JSON.parse(localStorage.getItem('history')||'[]');
+  h.push({nome:j[0],preco:j[1],data:new Date().toLocaleString()});
+  localStorage.setItem('history',JSON.stringify(h));
+  alert('Compra registrada! Envie o comprovante pelo WhatsApp.');
+  closeProduct();
+}
+
+const hBtn=document.getElementById('historyBtn');
+const hModal=document.getElementById('historyModal');
+hBtn.onclick=()=>{hModal.style.display='flex';loadHistory()}
+function closeHistory(){hModal.style.display='none'}
+function loadHistory(){
+  const list=document.getElementById('historyList');
+  const h=JSON.parse(localStorage.getItem('history')||'[]');
+  list.innerHTML='';
+  if(h.length===0){list.innerHTML='<li>Nenhuma compra registrada.</li>';return}
+  h.forEach(i=>{const li=document.createElement('li');li.innerText=`${i.nome} - ${i.preco} (${i.data})`;list.appendChild(li)})
+}
+</script>
+</body>
+</html>
